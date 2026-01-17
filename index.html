@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERLC Nukemap</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300&display=swap" rel="stylesheet">
+    <style>
+        /* General Styles */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Lexend', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Map Container */
+        #map {
+            height: 100vh;
+            width: calc(100vw - 350px);
+            margin-left: 350px;
+        }
+
+        /* Sidebar */
+        #sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 350px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: 2px 0px 10px rgba(0, 0, 0, 0.2);
+            overflow-y: auto;
+            z-index: 1000;
+            font-size: 20px;
+            line-height: 1.6;
+            font-family: 'Lexend', sans-serif;
+        }
+
+        #sidebar h1 {
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        #sidebar label {
+            font-weight: bold;
+            display: block;
+            margin: 10px 0 5px;
+        }
+
+        #sidebar select,
+        #sidebar input {
+            width: 100%;
+            padding: 8px;
+            font-size: 16px;
+            font-family: 'Lexend', sans-serif;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        #sidebar button {
+            margin-top: 10px;
+            padding: 15px 25px;
+            background-color: #0078D7;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+            font-family: 'Lexend', sans-serif;
+            width: 100%;
+        }
+
+        #sidebar button:hover {
+            background-color: #005A9E;
+        }
+
+        #details {
+            margin-top: 20px;
+        }
+
+        #details h3 {
+            font-size: 22px;
+            margin-bottom: 10px;
+            font-family: 'Lexend', sans-serif;
+        }
+
+        #details p {
+            font-size: 16px;
+            margin: 10px 0;
+            font-family: 'Lexend', sans-serif;
+            color: #333;
+        }
+
+        /* Specific color classes for each radius */
+        .lethal-radius {
+            color: #dc0000;
+            font-weight: bold;
+        }
+
+        .heavy-damage-radius {
+            color: #ff6600;
+            font-weight: bold;
+        }
+
+        .moderate-damage-radius {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .light-damage-radius {
+            color: #0066cc;
+            font-weight: bold;
+        }
+
+        /* Dark Mode */
+        .dark-mode {
+            background-color: #121212;
+            color: white;
+        }
+
+        .dark-mode #map {
+            background-color: #2e2e2e;
+        }
+
+        .dark-mode #sidebar {
+            background-color: #1e1e1e;
+            color: white;
+        }
+
+        .dark-mode #sidebar select,
+        .dark-mode #sidebar input {
+            background-color: #2e2e2e;
+            color: white;
+            border-color: #444;
+        }
+
+        .dark-mode #details {
+            background-color: #1e1e1e;
+            color: white;
+        }
+
+        .dark-mode #details p {
+            color: #e0e0e0;
+        }
+
+        .dark-mode button {
+            background-color: #555;
+        }
+
+        .dark-mode button:hover {
+            background-color: #777;
+        }
+
+        .dark-mode #footer {
+            color: #bbb;
+        }
+
+        /* Footer */
+        #footer {
+            position: absolute;
+            top: 20px;
+            right: 10px;
+            font-size: 14px;
+            color: gray;
+            z-index: 1001;
+        }
+
+        .dark-mode #footer {
+            color: #bbb;
+        }
+
+        #toggle-theme {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            padding: 10px 20px;
+            background-color: #444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        #toggle-theme:hover {
+            background-color: #666;
+        }
+
+        #custom-input {
+            margin-top: 10px;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .dark-mode .legend {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .legend-item {
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <h1>ERLC Nukemap</h1>
+        <label for="preset">Choose a preset:</label>
+        <select id="preset">
+            <option value="hand-grenade">Hand Grenade (M67)</option>
+            <option value="dynamite">Stick of Dynamite</option>
+            <option value="c4-small">C4 Block (1 lb)</option>
+            <option value="pipe-bomb">Pipe Bomb</option>
+            <option value="car-bomb">Car Bomb (25 kg TNT)</option>
+            <option value="ied-large">Large IED (50 kg TNT)</option>
+            <option value="500lb-bomb">500 lb Bomb</option>
+            <option value="1000lb-bomb">1000 lb Bomb</option>
+            <option value="moab">MOAB (11 tons)</option>
+            <option value="custom">Custom TNT Equivalent</option>
+        </select>
+        <div id="custom-input" style="display: none;">
+            <label for="custom-kg">Enter TNT equivalent (in kg):</label>
+            <input type="number" id="custom-kg" min="0.001" step="0.001" placeholder="e.g., 10">
+        </div>
+        <button id="detonate">Detonate</button>
+        <button id="clear-all">Clear All</button>
+        
+        <div class="legend">
+            <strong>Damage Zones:</strong>
+            <div class="legend-item">
+                <span class="legend-color" style="background-color: rgba(220, 0, 0, 0.6);"></span>
+                <span>Lethal Zone</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background-color: rgba(255, 102, 0, 0.5);"></span>
+                <span>Heavy Damage</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background-color: rgba(255, 215, 0, 0.4);"></span>
+                <span>Moderate Damage</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color" style="background-color: rgba(0, 102, 204, 0.2);"></span>
+                <span>Light Damage</span>
+            </div>
+        </div>
+        
+        <div id="details"></div>
+    </div>
+    <div id="map"></div>
+    <button id="toggle-theme">Switch to Dark Mode</button>
+    <div id="footer">Made by jannek89hl</div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script>
+        // Initialize the map
+        const map = L.map('map', {
+            crs: L.CRS.Simple,
+            minZoom: -4,
+            maxZoom: 5,
+        });
+
+        const bounds = [[0, 0], [2200, 2200]];
+        const mapImagePath = '10-5-24.png';
+
+        // Add the map image overlay
+        L.imageOverlay(mapImagePath, bounds).addTo(map);
+        map.fitBounds(bounds);
+
+        // Marker setup with increased size
+        const markerIcon = L.icon({
+            iconUrl: 'marker-icon.png', // Use your local marker icon
+            iconSize: [41, 63], // Increased marker size
+            iconAnchor: [20.5, 63],
+            popupAnchor: [0, -64]
+        });
+        
+        const marker = L.marker([1100, 1100], { draggable: true, icon: markerIcon }).addTo(map);
+        marker.bindPopup("Drag me to set the explosion center!", { offset: [0, -64] }).openPopup();
+
+        // GUI elements
+        const presetSelect = document.getElementById("preset");
+        const customInput = document.getElementById("custom-input");
+        const customKgInput = document.getElementById("custom-kg");
+        const detonateButton = document.getElementById("detonate");
+        const clearAllButton = document.getElementById("clear-all");
+        const detailsDiv = document.getElementById("details");
+
+        // Explosion layers
+        let explosionLayers = [];
+        let isExplosionActive = false;
+
+        // Show/hide custom input
+        presetSelect.addEventListener("change", () => {
+            customInput.style.display = presetSelect.value === "custom" ? "block" : "none";
+        });
+
+        // Explosive presets (in kg of TNT equivalent)
+        const explosivePresets = {
+            'hand-grenade': 0.18,      // M67 hand grenade
+            'dynamite': 0.27,          // One stick of dynamite
+            'c4-small': 0.61,          // 1 lb of C4 (1.34x TNT)
+            'pipe-bomb': 0.5,          // Typical pipe bomb
+            'car-bomb': 25,            // Small car bomb
+            'ied-large': 50,           // Large IED
+            '500lb-bomb': 89,          // 500 lb bomb (40% explosive)
+            '1000lb-bomb': 178,        // 1000 lb bomb
+            'moab': 11000              // MOAB (Mother of All Bombs)
+        };
+
+        // Convert meters to pixels
+        function metersToPixels(meters) {
+            const scale = 1.875; // 1.875 pixels per meter
+            return meters * scale;
+        }
+
+        // Calculate blast radii using TNT equivalent formulas
+        function calculateRadii(tntKg) {
+            // Formulas based on TNT blast scaling laws
+            // W^(1/3) scaling where W is TNT mass in kg
+            const cubeRoot = Math.pow(tntKg, 1/3);
+            
+            return {
+                lethalRadius: 2.5 * cubeRoot,           // ~20 psi overpressure
+                heavyDamageRadius: 4.6 * cubeRoot,      // ~5 psi overpressure
+                moderateDamageRadius: 8.0 * cubeRoot,   // ~2 psi overpressure
+                lightDamageRadius: 15.0 * cubeRoot      // ~0.5 psi (window breaking)
+            };
+        }
+
+        // Description functions
+        function getLethalDescription(radius, tntKg) {
+            if (tntKg < 1) {
+                return "High overpressure zone. Direct exposure will cause severe injuries or death from blast trauma and fragmentation. Buildings suffer structural failure.";
+            } else if (tntKg < 100) {
+                return "Lethal blast zone with ~20 psi overpressure. Survival rate is extremely low. Reinforced structures heavily damaged, most buildings collapse.";
+            } else {
+                return "Catastrophic destruction zone. Everything within this radius is obliterated. Massive structural failure and near-certain fatalities.";
+            }
+        }
+
+        function getHeavyDamageDescription(radius, tntKg) {
+            if (tntKg < 1) {
+                return "Serious injury zone. Severe injuries from blast wave and debris. Residential buildings suffer major structural damage, walls may collapse.";
+            } else if (tntKg < 100) {
+                return "Heavy damage zone at ~5 psi overpressure. Most buildings collapse or are severely damaged. High fatality and injury rates. Widespread fires.";
+            } else {
+                return "Severe destruction. Concrete buildings crumble, wood-frame structures are destroyed. Survival requires substantial shelter.";
+            }
+        }
+
+        function getModerateDamageDescription(radius, tntKg) {
+            if (tntKg < 1) {
+                return "Moderate blast zone. Injuries common from flying debris and glass. Interior walls damaged, moderate structural damage to buildings.";
+            } else if (tntKg < 100) {
+                return "Moderate damage at ~2 psi overpressure. Most residential buildings damaged, some collapse. Injuries widespread, many from debris and glass.";
+            } else {
+                return "Significant damage zone. Buildings suffer moderate to heavy damage. Injuries from debris, glass, and partial structural collapse are common.";
+            }
+        }
+
+        function getLightDamageDescription(radius, tntKg) {
+            if (tntKg < 1) {
+                return "Light blast zone. Windows shatter, minor injuries from flying glass. Light structural damage to buildings, mostly cosmetic.";
+            } else if (tntKg < 100) {
+                return "Light damage zone at ~0.5 psi. Windows break across the area causing injuries. Light structural damage, mostly broken glass and minor debris.";
+            } else {
+                return "Window-breaking radius. Glass shatters throughout this zone. Minor injuries common from flying glass and small debris.";
+            }
+        }
+
+        // Draw explosion
+        function drawExplosion(center, radii) {
+            clearExplosions();
+
+            explosionLayers.push(L.circle(center, { 
+                radius: metersToPixels(radii.lethalRadius), 
+                color: '#dc0000', 
+                fillColor: '#dc0000',
+                fillOpacity: 0.6,
+                weight: 2
+            }).addTo(map));
+            
+            explosionLayers.push(L.circle(center, { 
+                radius: metersToPixels(radii.heavyDamageRadius), 
+                color: '#ff6600', 
+                fillColor: '#ff6600',
+                fillOpacity: 0.5,
+                weight: 2
+            }).addTo(map));
+            
+            explosionLayers.push(L.circle(center, { 
+                radius: metersToPixels(radii.moderateDamageRadius), 
+                color: '#FFD700', 
+                fillColor: '#FFD700',
+                fillOpacity: 0.4,
+                weight: 2
+            }).addTo(map));
+            
+            explosionLayers.push(L.circle(center, { 
+                radius: metersToPixels(radii.lightDamageRadius), 
+                color: '#0066cc', 
+                fillColor: '#0066cc',
+                fillOpacity: 0.2,
+                weight: 2
+            }).addTo(map));
+
+            isExplosionActive = true;
+        }
+
+        // Clear all explosions
+        function clearExplosions() {
+            explosionLayers.forEach(layer => map.removeLayer(layer));
+            explosionLayers = [];
+            isExplosionActive = false;
+        }
+
+        // Update marker explosions
+        marker.on('move', () => {
+            if (!isExplosionActive) return;
+
+            const center = marker.getLatLng();
+            const tntKg = presetSelect.value === "custom" 
+                ? parseFloat(customKgInput.value) 
+                : explosivePresets[presetSelect.value];
+
+            if (!isNaN(tntKg) && tntKg > 0) {
+                const radii = calculateRadii(tntKg);
+                drawExplosion(center, radii);
+            }
+        });
+
+        // Detonate button
+        detonateButton.addEventListener("click", () => {
+            const tntKg = presetSelect.value === "custom" 
+                ? parseFloat(customKgInput.value) 
+                : explosivePresets[presetSelect.value];
+
+            if (isNaN(tntKg) || tntKg <= 0) {
+                alert("Please enter a valid TNT equivalent.");
+                return;
+            }
+
+            const center = marker.getLatLng();
+            const radii = calculateRadii(tntKg);
+
+            drawExplosion(center, radii);
+
+            detailsDiv.innerHTML = `
+                <h3>Explosion Details:</h3>
+                <p><strong>TNT Equivalent:</strong> ${tntKg.toFixed(2)} kg</p>
+                
+                <p><strong class="lethal-radius">Lethal Radius:</strong> ${radii.lethalRadius.toFixed(1)} m<br>
+                <span>${getLethalDescription(radii.lethalRadius, tntKg)}</span></p>
+
+                <p><strong class="heavy-damage-radius">Heavy Damage Radius:</strong> ${radii.heavyDamageRadius.toFixed(1)} m<br>
+                <span>${getHeavyDamageDescription(radii.heavyDamageRadius, tntKg)}</span></p>
+
+                <p><strong class="moderate-damage-radius">Moderate Damage Radius:</strong> ${radii.moderateDamageRadius.toFixed(1)} m<br>
+                <span>${getModerateDamageDescription(radii.moderateDamageRadius, tntKg)}</span></p>
+
+                <p><strong class="light-damage-radius">Light Damage Radius:</strong> ${radii.lightDamageRadius.toFixed(1)} m<br>
+                <span>${getLightDamageDescription(radii.lightDamageRadius, tntKg)}</span></p>
+            `;
+        });
+
+        // Clear button
+        clearAllButton.addEventListener("click", () => {
+            clearExplosions();
+            detailsDiv.innerHTML = "";
+        });
+
+        // Dark mode toggle
+        const toggleButton = document.getElementById("toggle-theme");
+        let isDarkMode = false;
+
+        toggleButton.addEventListener("click", () => {
+            isDarkMode = !isDarkMode;
+
+            if (isDarkMode) {
+                document.body.classList.add("dark-mode");
+                toggleButton.textContent = "Switch to Light Mode";
+            } else {
+                document.body.classList.remove("dark-mode");
+                toggleButton.textContent = "Switch to Dark Mode";
+            }
+        });
+    </script>
+</body>
+</html>
