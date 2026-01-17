@@ -78,6 +78,47 @@
             background-color: #005A9E;
         }
 
+        #sidebar button.secondary {
+            background-color: #6c757d;
+        }
+
+        #sidebar button.secondary:hover {
+            background-color: #5a6268;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .tooltip-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip {
+            visibility: hidden;
+            background-color: #333;
+            color: white;
+            text-align: left;
+            border-radius: 6px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 2000;
+            bottom: 125%;
+            left: 0;
+            font-size: 14px;
+            width: 280px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip-container:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
         #details {
             margin-top: 20px;
         }
@@ -93,6 +134,18 @@
             margin: 10px 0;
             font-family: 'Lexend', sans-serif;
             color: #333;
+        }
+
+        .area-info {
+            background-color: rgba(0, 120, 215, 0.1);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 15px;
+        }
+
+        .dark-mode .area-info {
+            background-color: rgba(0, 120, 215, 0.2);
         }
 
         /* Specific color classes for each radius */
@@ -153,6 +206,14 @@
 
         .dark-mode button:hover {
             background-color: #777;
+        }
+
+        .dark-mode button.secondary {
+            background-color: #3a3a3a;
+        }
+
+        .dark-mode button.secondary:hover {
+            background-color: #4a4a4a;
         }
 
         .dark-mode #footer {
@@ -219,30 +280,75 @@
             margin-right: 10px;
             display: inline-block;
         }
+
+        .keyboard-shortcuts {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .dark-mode .keyboard-shortcuts {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .keyboard-shortcuts strong {
+            font-weight: bold;
+        }
+
+        .compare-mode-notice {
+            background-color: rgba(255, 193, 7, 0.2);
+            padding: 8px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 14px;
+            border-left: 3px solid #ffc107;
+        }
+
+        .dark-mode .compare-mode-notice {
+            background-color: rgba(255, 193, 7, 0.15);
+        }
     </style>
 </head>
 <body>
     <div id="sidebar">
         <h1>ERLC Nukemap</h1>
-        <label for="preset">Choose a preset:</label>
-        <select id="preset">
-            <option value="hand-grenade">Hand Grenade (M67)</option>
-            <option value="dynamite">Stick of Dynamite</option>
-            <option value="c4-small">C4 Block (1 lb)</option>
-            <option value="pipe-bomb">Pipe Bomb</option>
-            <option value="car-bomb">Car Bomb (25 kg TNT)</option>
-            <option value="ied-large">Large IED (50 kg TNT)</option>
-            <option value="500lb-bomb">500 lb Bomb</option>
-            <option value="1000lb-bomb">1000 lb Bomb</option>
-            <option value="moab">MOAB (11 tons)</option>
-            <option value="custom">Custom TNT Equivalent</option>
-        </select>
+        
+        <div class="tooltip-container">
+            <label for="preset">Choose a preset:</label>
+            <select id="preset">
+                <option value="hand-grenade" title="M67 fragmentation grenade - Standard US military anti-personnel weapon">Hand Grenade (M67)</option>
+                <option value="dynamite" title="Single stick of dynamite - Common commercial explosive">Stick of Dynamite</option>
+                <option value="c4-small" title="1 pound of C4 plastic explosive - Military-grade">C4 Block (1 lb)</option>
+                <option value="pipe-bomb" title="Improvised pipe bomb - Typical homemade explosive">Pipe Bomb</option>
+                <option value="car-bomb" title="Vehicle-borne IED with 25kg TNT equivalent">Car Bomb (25 kg TNT)</option>
+                <option value="ied-large" title="Large improvised explosive device - 50kg TNT">Large IED (50 kg TNT)</option>
+                <option value="500lb-bomb" title="Mark 82 general purpose bomb - 500 pounds">500 lb Bomb</option>
+                <option value="1000lb-bomb" title="Mark 83 general purpose bomb - 1000 pounds">1000 lb Bomb</option>
+                <option value="moab" title="GBU-43/B Massive Ordnance Air Blast - Largest conventional bomb">MOAB (11 tons)</option>
+                <option value="custom" title="Enter your own TNT equivalent">Custom TNT Equivalent</option>
+            </select>
+        </div>
+        
         <div id="custom-input" style="display: none;">
             <label for="custom-kg">Enter TNT equivalent (in kg):</label>
             <input type="number" id="custom-kg" min="0.001" step="0.001" placeholder="e.g., 10">
         </div>
-        <button id="detonate">Detonate</button>
-        <button id="clear-all">Clear All</button>
+        
+        <div class="button-group">
+            <button id="detonate">Detonate</button>
+            <button id="reset-marker" class="secondary">Reset Marker</button>
+        </div>
+        
+        <div class="button-group">
+            <button id="clear-all">Clear All</button>
+            <button id="toggle-compare" class="secondary">Compare Mode: OFF</button>
+        </div>
+        
+        <div id="compare-notice" class="compare-mode-notice" style="display: none;">
+            📍 Compare mode enabled! Each detonation will stay on the map. Move the marker and detonate again to compare multiple explosions.
+        </div>
         
         <div class="legend">
             <strong>Damage Zones:</strong>
@@ -262,6 +368,14 @@
                 <span class="legend-color" style="background-color: rgba(0, 102, 204, 0.2);"></span>
                 <span>Light Damage</span>
             </div>
+        </div>
+        
+        <div class="keyboard-shortcuts">
+            <strong>Keyboard Shortcuts:</strong><br>
+            <strong>Space</strong> - Detonate<br>
+            <strong>C</strong> - Clear all<br>
+            <strong>R</strong> - Reset marker<br>
+            <strong>Esc</strong> - Clear all
         </div>
         
         <div id="details"></div>
@@ -288,8 +402,8 @@
 
         // Marker setup with increased size
         const markerIcon = L.icon({
-            iconUrl: 'marker-icon.png', // Use your local marker icon
-            iconSize: [41, 63], // Increased marker size
+            iconUrl: 'marker-icon.png',
+            iconSize: [41, 63],
             iconAnchor: [20.5, 63],
             popupAnchor: [0, -64]
         });
@@ -303,11 +417,16 @@
         const customKgInput = document.getElementById("custom-kg");
         const detonateButton = document.getElementById("detonate");
         const clearAllButton = document.getElementById("clear-all");
+        const resetMarkerButton = document.getElementById("reset-marker");
+        const toggleCompareButton = document.getElementById("toggle-compare");
+        const compareNotice = document.getElementById("compare-notice");
         const detailsDiv = document.getElementById("details");
 
         // Explosion layers
         let explosionLayers = [];
         let isExplosionActive = false;
+        let compareMode = false;
+        let explosionCount = 0;
 
         // Show/hide custom input
         presetSelect.addEventListener("change", () => {
@@ -316,114 +435,146 @@
 
         // Explosive presets (in kg of TNT equivalent)
         const explosivePresets = {
-            'hand-grenade': 0.18,      // M67 hand grenade
-            'dynamite': 0.27,          // One stick of dynamite
-            'c4-small': 0.61,          // 1 lb of C4 (1.34x TNT)
-            'pipe-bomb': 0.5,          // Typical pipe bomb
-            'car-bomb': 25,            // Small car bomb
-            'ied-large': 50,           // Large IED
-            '500lb-bomb': 89,          // 500 lb bomb (40% explosive)
-            '1000lb-bomb': 178,        // 1000 lb bomb
-            'moab': 11000              // MOAB (Mother of All Bombs)
+            'hand-grenade': 0.18,
+            'dynamite': 0.27,
+            'c4-small': 0.61,
+            'pipe-bomb': 0.5,
+            'car-bomb': 25,
+            'ied-large': 50,
+            '500lb-bomb': 89,
+            '1000lb-bomb': 178,
+            'moab': 11000
         };
 
         // Convert meters to pixels
         function metersToPixels(meters) {
-            const scale = 1.875; // 1.875 pixels per meter
+            const scale = 1.875;
             return meters * scale;
         }
 
         // Calculate blast radii using TNT equivalent formulas
         function calculateRadii(tntKg) {
-            // Formulas based on TNT blast scaling laws
-            // W^(1/3) scaling where W is TNT mass in kg
             const cubeRoot = Math.pow(tntKg, 1/3);
             
             return {
-                lethalRadius: 2.5 * cubeRoot,           // ~20 psi overpressure
-                heavyDamageRadius: 4.6 * cubeRoot,      // ~5 psi overpressure
-                moderateDamageRadius: 8.0 * cubeRoot,   // ~2 psi overpressure
-                lightDamageRadius: 15.0 * cubeRoot      // ~0.5 psi (window breaking)
+                lethalRadius: 2.5 * cubeRoot,
+                heavyDamageRadius: 4.6 * cubeRoot,
+                moderateDamageRadius: 8.0 * cubeRoot,
+                lightDamageRadius: 15.0 * cubeRoot
             };
         }
 
-        // Description functions
-        function getLethalDescription(radius, tntKg) {
-            if (tntKg < 1) {
-                return "High overpressure zone. Direct exposure will cause severe injuries or death from blast trauma and fragmentation. Buildings suffer structural failure.";
-            } else if (tntKg < 100) {
-                return "Lethal blast zone with ~20 psi overpressure. Survival rate is extremely low. Reinforced structures heavily damaged, most buildings collapse.";
+        // Calculate affected areas
+        function calculateAreas(radii) {
+            return {
+                lethalArea: Math.PI * Math.pow(radii.lethalRadius, 2),
+                heavyDamageArea: Math.PI * Math.pow(radii.heavyDamageRadius, 2),
+                moderateDamageArea: Math.PI * Math.pow(radii.moderateDamageRadius, 2),
+                lightDamageArea: Math.PI * Math.pow(radii.lightDamageRadius, 2)
+            };
+        }
+
+        // Format area for display
+        function formatArea(areaM2) {
+            if (areaM2 >= 1000000) {
+                return (areaM2 / 1000000).toFixed(2) + ' km²';
+            } else if (areaM2 >= 10000) {
+                return (areaM2 / 10000).toFixed(2) + ' hectares';
             } else {
-                return "Catastrophic destruction zone. Everything within this radius is obliterated. Massive structural failure and near-certain fatalities.";
+                return areaM2.toFixed(0) + ' m²';
+            }
+        }
+
+        // Description functions with realistic scaling
+        function getLethalDescription(radius, tntKg) {
+            if (tntKg < 5) {
+                return "Maximum casualty zone. Direct exposure to blast and fragmentation will cause death or critical injuries. Shrapnel and debris are lethal within this radius.";
+            } else if (tntKg < 50) {
+                return "Lethal blast zone with severe overpressure. Unprotected individuals face near-certain death from blast trauma and debris. Light structures heavily damaged.";
+            } else if (tntKg < 500) {
+                return "Catastrophic blast zone (~20 psi overpressure). Buildings collapse, vehicles destroyed. Survival rate extremely low without heavy protection.";
+            } else {
+                return "Total destruction zone. Everything within this radius is obliterated. Massive structural failure, near-certain fatalities, and complete devastation.";
             }
         }
 
         function getHeavyDamageDescription(radius, tntKg) {
-            if (tntKg < 1) {
-                return "Serious injury zone. Severe injuries from blast wave and debris. Residential buildings suffer major structural damage, walls may collapse.";
-            } else if (tntKg < 100) {
-                return "Heavy damage zone at ~5 psi overpressure. Most buildings collapse or are severely damaged. High fatality and injury rates. Widespread fires.";
+            if (tntKg < 5) {
+                return "Serious injury zone from blast wave and fragmentation. Severe injuries likely, some fatalities possible. Windows shatter, light materials penetrated by shrapnel.";
+            } else if (tntKg < 50) {
+                return "Heavy damage zone with dangerous overpressure. Severe injuries common, light structures damaged. Wood-frame buildings may suffer partial collapse.";
+            } else if (tntKg < 500) {
+                return "Severe damage at ~5 psi overpressure. Most residential buildings heavily damaged or collapsed. High casualty rates, widespread fires likely.";
             } else {
-                return "Severe destruction. Concrete buildings crumble, wood-frame structures are destroyed. Survival requires substantial shelter.";
+                return "Extreme destruction. Reinforced concrete damaged, most buildings collapse. Survival requires substantial hardened shelter.";
             }
         }
 
         function getModerateDamageDescription(radius, tntKg) {
-            if (tntKg < 1) {
-                return "Moderate blast zone. Injuries common from flying debris and glass. Interior walls damaged, moderate structural damage to buildings.";
-            } else if (tntKg < 100) {
-                return "Moderate damage at ~2 psi overpressure. Most residential buildings damaged, some collapse. Injuries widespread, many from debris and glass.";
+            if (tntKg < 5) {
+                return "Injury zone from blast pressure and secondary fragmentation. Wounds from flying debris and glass common. Hearing damage likely without protection.";
+            } else if (tntKg < 50) {
+                return "Moderate blast injuries expected. Flying debris, shattered glass cause widespread wounds. Light structural damage to buildings, some interior walls damaged.";
+            } else if (tntKg < 500) {
+                return "Moderate damage at ~2 psi overpressure. Residential buildings damaged, some partial collapses. Many injuries from debris, glass, and structural damage.";
             } else {
-                return "Significant damage zone. Buildings suffer moderate to heavy damage. Injuries from debris, glass, and partial structural collapse are common.";
+                return "Significant structural damage throughout zone. Buildings suffer moderate to severe damage. Injuries widespread from debris and partial collapse.";
             }
         }
 
         function getLightDamageDescription(radius, tntKg) {
-            if (tntKg < 1) {
-                return "Light blast zone. Windows shatter, minor injuries from flying glass. Light structural damage to buildings, mostly cosmetic.";
-            } else if (tntKg < 100) {
-                return "Light damage zone at ~0.5 psi. Windows break across the area causing injuries. Light structural damage, mostly broken glass and minor debris.";
+            if (tntKg < 5) {
+                return "Light injury zone. Broken glass and minor debris may cause cuts and bruises. Loud blast may cause temporary or permanent hearing damage.";
+            } else if (tntKg < 50) {
+                return "Light damage zone. Windows shatter causing minor to moderate injuries. Blast noise causes hearing damage. Cosmetic damage to structures.";
+            } else if (tntKg < 500) {
+                return "Window-breaking radius (~0.5 psi). Glass shatters throughout area causing injuries. Light structural damage, mainly broken windows and minor debris.";
             } else {
-                return "Window-breaking radius. Glass shatters throughout this zone. Minor injuries common from flying glass and small debris.";
+                return "Extensive window breakage zone. Glass shatters across entire radius. Minor injuries common from flying glass and small debris.";
             }
         }
 
         // Draw explosion
-        function drawExplosion(center, radii) {
-            clearExplosions();
+        function drawExplosion(center, radii, append = false) {
+            if (!append) {
+                clearExplosions();
+            }
 
-            explosionLayers.push(L.circle(center, { 
-                radius: metersToPixels(radii.lethalRadius), 
-                color: '#dc0000', 
-                fillColor: '#dc0000',
-                fillOpacity: 0.6,
-                weight: 2
-            }).addTo(map));
-            
-            explosionLayers.push(L.circle(center, { 
-                radius: metersToPixels(radii.heavyDamageRadius), 
-                color: '#ff6600', 
-                fillColor: '#ff6600',
-                fillOpacity: 0.5,
-                weight: 2
-            }).addTo(map));
-            
-            explosionLayers.push(L.circle(center, { 
-                radius: metersToPixels(radii.moderateDamageRadius), 
-                color: '#FFD700', 
-                fillColor: '#FFD700',
-                fillOpacity: 0.4,
-                weight: 2
-            }).addTo(map));
-            
-            explosionLayers.push(L.circle(center, { 
-                radius: metersToPixels(radii.lightDamageRadius), 
-                color: '#0066cc', 
-                fillColor: '#0066cc',
-                fillOpacity: 0.2,
-                weight: 2
-            }).addTo(map));
+            const layers = [
+                L.circle(center, { 
+                    radius: metersToPixels(radii.lethalRadius), 
+                    color: '#dc0000', 
+                    fillColor: '#dc0000',
+                    fillOpacity: 0.6,
+                    weight: 2
+                }).addTo(map),
+                
+                L.circle(center, { 
+                    radius: metersToPixels(radii.heavyDamageRadius), 
+                    color: '#ff6600', 
+                    fillColor: '#ff6600',
+                    fillOpacity: 0.5,
+                    weight: 2
+                }).addTo(map),
+                
+                L.circle(center, { 
+                    radius: metersToPixels(radii.moderateDamageRadius), 
+                    color: '#FFD700', 
+                    fillColor: '#FFD700',
+                    fillOpacity: 0.4,
+                    weight: 2
+                }).addTo(map),
+                
+                L.circle(center, { 
+                    radius: metersToPixels(radii.lightDamageRadius), 
+                    color: '#0066cc', 
+                    fillColor: '#0066cc',
+                    fillOpacity: 0.2,
+                    weight: 2
+                }).addTo(map)
+            ];
 
+            explosionLayers.push(...layers);
             isExplosionActive = true;
         }
 
@@ -432,11 +583,31 @@
             explosionLayers.forEach(layer => map.removeLayer(layer));
             explosionLayers = [];
             isExplosionActive = false;
+            explosionCount = 0;
+        }
+
+        // Reset marker to center
+        function resetMarker() {
+            marker.setLatLng([1100, 1100]);
+            map.setView([1100, 1100], 0);
+        }
+
+        // Toggle compare mode
+        function toggleCompareMode() {
+            compareMode = !compareMode;
+            toggleCompareButton.textContent = compareMode ? "Compare Mode: ON" : "Compare Mode: OFF";
+            toggleCompareButton.style.backgroundColor = compareMode ? "#28a745" : "";
+            compareNotice.style.display = compareMode ? "block" : "none";
+            
+            if (!compareMode) {
+                clearExplosions();
+                detailsDiv.innerHTML = "";
+            }
         }
 
         // Update marker explosions
         marker.on('move', () => {
-            if (!isExplosionActive) return;
+            if (!isExplosionActive || compareMode) return;
 
             const center = marker.getLatLng();
             const tntKg = presetSelect.value === "custom" 
@@ -462,23 +633,37 @@
 
             const center = marker.getLatLng();
             const radii = calculateRadii(tntKg);
+            const areas = calculateAreas(radii);
 
-            drawExplosion(center, radii);
+            drawExplosion(center, radii, compareMode);
+            
+            if (compareMode) {
+                explosionCount++;
+            }
+
+            const presetName = presetSelect.value === "custom" ? "Custom" : presetSelect.options[presetSelect.selectedIndex].text;
 
             detailsDiv.innerHTML = `
-                <h3>Explosion Details:</h3>
+                <h3>Explosion Details${compareMode ? ' (Latest)' : ''}:</h3>
+                ${compareMode ? `<p><strong>Explosions on map:</strong> ${explosionCount}</p>` : ''}
+                <p><strong>Type:</strong> ${presetName}</p>
                 <p><strong>TNT Equivalent:</strong> ${tntKg.toFixed(2)} kg</p>
                 
-                <p><strong class="lethal-radius">Lethal Radius:</strong> ${radii.lethalRadius.toFixed(1)} m<br>
+                <div class="area-info">
+                    <strong>Total Affected Area:</strong><br>
+                    ${formatArea(areas.lightDamageArea)}
+                </div>
+                
+                <p><strong class="lethal-radius">Lethal Radius:</strong> ${radii.lethalRadius.toFixed(1)} m (${formatArea(areas.lethalArea)})<br>
                 <span>${getLethalDescription(radii.lethalRadius, tntKg)}</span></p>
 
-                <p><strong class="heavy-damage-radius">Heavy Damage Radius:</strong> ${radii.heavyDamageRadius.toFixed(1)} m<br>
+                <p><strong class="heavy-damage-radius">Heavy Damage Radius:</strong> ${radii.heavyDamageRadius.toFixed(1)} m (${formatArea(areas.heavyDamageArea)})<br>
                 <span>${getHeavyDamageDescription(radii.heavyDamageRadius, tntKg)}</span></p>
 
-                <p><strong class="moderate-damage-radius">Moderate Damage Radius:</strong> ${radii.moderateDamageRadius.toFixed(1)} m<br>
+                <p><strong class="moderate-damage-radius">Moderate Damage Radius:</strong> ${radii.moderateDamageRadius.toFixed(1)} m (${formatArea(areas.moderateDamageArea)})<br>
                 <span>${getModerateDamageDescription(radii.moderateDamageRadius, tntKg)}</span></p>
 
-                <p><strong class="light-damage-radius">Light Damage Radius:</strong> ${radii.lightDamageRadius.toFixed(1)} m<br>
+                <p><strong class="light-damage-radius">Light Damage Radius:</strong> ${radii.lightDamageRadius.toFixed(1)} m (${formatArea(areas.lightDamageArea)})<br>
                 <span>${getLightDamageDescription(radii.lightDamageRadius, tntKg)}</span></p>
             `;
         });
@@ -487,6 +672,34 @@
         clearAllButton.addEventListener("click", () => {
             clearExplosions();
             detailsDiv.innerHTML = "";
+        });
+
+        // Reset marker button
+        resetMarkerButton.addEventListener("click", resetMarker);
+
+        // Toggle compare mode button
+        toggleCompareButton.addEventListener("click", toggleCompareMode);
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+            // Ignore if typing in input field
+            if (e.target.tagName === 'INPUT') return;
+            
+            switch(e.key.toLowerCase()) {
+                case ' ':
+                    e.preventDefault();
+                    detonateButton.click();
+                    break;
+                case 'c':
+                    clearAllButton.click();
+                    break;
+                case 'r':
+                    resetMarkerButton.click();
+                    break;
+                case 'escape':
+                    clearAllButton.click();
+                    break;
+            }
         });
 
         // Dark mode toggle
